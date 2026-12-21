@@ -53,6 +53,13 @@ const publicLaunch = import.meta.env.PUBLIC_HP_PUBLIC_LAUNCH === 'true';
   </div>
 </HallpartnerSiteLayout>
 
+<style is:global>
+  /* AMP focuses the heading on navigation. Keep the ring for keyboard users. */
+  #hp-offert-guide .qf-step-heading h3:focus:not(:focus-visible) {
+    outline: none;
+  }
+</style>
+
 <script>
   import { mountQuoteFlow } from '@amelio/web-platform/quote-flow';
   import { createQuoteConfirmationAdapter, RECEIPT_KEY } from '../../lib/quote-confirmation';

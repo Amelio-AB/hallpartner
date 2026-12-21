@@ -121,6 +121,27 @@ try{
   };
   assert.ok(await evaluate('(()=>{const input=document.querySelector("input[name=\\"project.use\\"][value=\\"storage\\"]");input?.click();return input?.checked===true;})()'));
   if (scenario.full) {
+    // Use real input events: element.click() does not set the browser's focus modality.
+    const headingOutline = () => evaluate(`(() => {
+      const heading = document.querySelector('#hp-offert-guide .qf-step-heading h3:focus');
+      return heading && getComputedStyle(heading).outlineStyle;
+    })()`);
+    const point = await evaluate(`(() => {
+      const full = document.querySelectorAll('.qf-view-picker button')[1];
+      full.scrollIntoView({block:'center', behavior:'instant'});
+      const rect = full.getBoundingClientRect();
+      return {x:rect.left + rect.width/2, y:rect.top + rect.height/2};
+    })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await call('Input.dispatchMouseEvent', {type, ...point, button:'left', clickCount:1});
+    }
+    assert.equal(await headingOutline(), 'none', 'Click focuses the heading without a ring');
+    await evaluate('document.querySelector(".qf-view-picker button").focus()');
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await call('Input.dispatchKeyEvent', {type, key:' ', code:'Space', windowsVirtualKeyCode:32});
+    }
+    assert.equal(await headingOutline(), 'solid', 'Keyboard navigation keeps the heading ring');
+
     const navigation = await evaluate(`(() => {
       const guide = document.querySelector('#hp-offert-guide');
       const [steps, full] = guide.querySelectorAll('.qf-view-picker button');
