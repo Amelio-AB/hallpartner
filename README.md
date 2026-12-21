@@ -15,14 +15,17 @@ Git-status innan du byter gren, hämtar ändringar eller installerar paket.
 Säkerhetskopior utanför arbetsmappen ska bevaras, inte blandas ihop med
 aktiva arbetsytor.
 
-## Aktuell offertguide på Draft-PR #22
+## Offertguiden på /offert/
 
-På den öppna Draft-grenen är `/offert/` en sexstegsarbetskandidat med **fem frågesteg plus automatisk granskning**. Alla verkliga offertinskick och filuppladdningar är avstängda. Läs [specifikationen för frågorna och öppna kundbeslut](docs/content/HALLPARTNER_OFFERTGUIDE_V2.md). Publicerad `main`-preview ska inte antas visa arbetsgrenen.
+AMP-001 använder fem frågesteg och en automatisk granskning. Steg för steg
+är förvalt. Besökaren kan växla till Hela formuläret med samma svar.
+[Granskningsunderlaget](docs/checkpoints/2026-12-21-amp001.md) beskriver
+utgångsläget, lokala tester och hur inskickning hålls avstängd vid granskning.
 
 ## Lokal start
 
 Använd **Node.js 24**. Privat `@amelio/web-platform` är låst till
-`2bde176de3509c2ceb4c1bebdf2e69c48120e4d9` (privat plattformskälla 1.5.0; AMP-002 Spacious).
+`61191b15433199d0d9212b1c213be719beefe535` (1.5.0 med uppdaterad AMP-001).
 Se [integrationsgranskningen](docs/AMP_002_HEADER_REVIEW.md) för källjämförelse,
 bevarade AMP-produkter, browserkontroller och före-/efterbilder. Ingen ny paketrelease skapas.
 Git-inloggningen behöver läsåtkomst; använd befintlig Credential Manager.
