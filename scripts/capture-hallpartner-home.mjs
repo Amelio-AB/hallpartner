@@ -407,8 +407,6 @@ try {
         fill('input[name="contact.name"]','Test Person');
         fill('input[name="contact.email"]','test@example.invalid');
         form.requestSubmit();
-        // The disabled state is updated in a MutationObserver microtask.
-        await Promise.resolve();
         const send=[...host.querySelectorAll('button[type="submit"]')].find(button=>button.textContent.includes('Skicka förfrågan'));
         const summary=[...host.querySelectorAll('.qf-summary-section')];
         return {

@@ -90,9 +90,12 @@ try{
     return result.result?.value;
   };
   await call('Runtime.enable');await call('Page.enable');
+  let steppedPayload;
   for(const scenario of [
     {width:390,code:200,copy:'accepted',status:'Tack för din offertförfrågan!'},
     {width:1440,code:200,copy:'accepted',status:'Tack för din offertförfrågan!'},
+    {width:390,full:true,code:200,copy:'accepted',status:'Tack för din offertförfrågan!'},
+    {width:1440,full:true,code:200,copy:'accepted',status:'Tack för din offertförfrågan!'},
     {width:390,code:200,copy:'unconfirmed',status:'Tack för din offertförfrågan!'},
     {width:1440,code:200,copy:'unconfirmed',status:'Tack för din offertförfrågan!'},
     {width:390,code:422,status:'Kontrollera e-postadressen.'},
@@ -117,16 +120,46 @@ try{
     assert.equal(state.disabled,false,'submit navigation must be enabled');
   };
   assert.ok(await evaluate('(()=>{const input=document.querySelector("input[name=\\"project.use\\"][value=\\"storage\\"]");input?.click();return input?.checked===true;})()'));
-  await advance(); // dimensions
-  await advance(); // design
-  await advance(); // planning
-  await advance(); // contact
+  if (scenario.full) {
+    const navigation = await evaluate(`(() => {
+      const guide = document.querySelector('#hp-offert-guide');
+      const [steps, full] = guide.querySelectorAll('.qf-view-picker button');
+      const initial = steps.getAttribute('aria-pressed');
+      const timeline = guide.querySelectorAll('.qf-progress-link');
+      timeline[5].click();
+      const blockedAt = guide.querySelector('[aria-current=step] .qf-progress-number').textContent;
+      const errors = guide.querySelectorAll('[aria-invalid=true]').length;
+      guide.querySelector('.qf-top-actions button').click();
+      guide.querySelector('.qf-top-next').click();
+      for (let i = 0; i < 3; i++) { full.click(); steps.click(); }
+      full.click();
+      return {
+        initial, count: timeline.length, blockedAt, errors,
+        sections: guide.querySelectorAll('.qf-section:not([hidden])').length,
+        selected: guide.querySelector('[name="project.use"]:checked')?.value
+      };
+    })()`);
+    assert.deepEqual(navigation, {
+      initial:'true', count:6, blockedAt:'5', errors:2, sections:5, selected:'storage'
+    });
+  } else {
+    await advance(); // dimensions
+    await advance(); // design
+    await advance(); // planning
+    await advance(); // contact
+  }
   assert.ok(await evaluate('(()=>{for(const [name,value] of Object.entries({"contact.name":"Syntetisk Testperson","contact.email":"test@example.invalid"})){const el=document.querySelector("[name=\\""+name+"\\"]");if(!el)return false;el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));}return true;})()'));
   await advance(); // automatic review
   assert.ok(await evaluate('document.querySelector(".qf-step-heading h3")?.textContent==="Kontrollera dina svar"'));
   assert.ok(await evaluate('document.querySelector(".qf-panel button[type=submit]")?.textContent==="Skicka förfrågan"'));
   assert.equal(submitted.length,0,'No request before final click');
-  await advance();
+  assert.equal(await evaluate('document.querySelectorAll(".qf-panel button[type=submit]").length'),1);
+  if (scenario.full) {
+    // The first click re-renders the review. Repeat on the current button.
+    await evaluate(`for (let i=0; i<2; i++) document.querySelector('.qf-panel button[type=submit]').click()`);
+  } else {
+    await advance();
+  }
   let success=false;
   for(let n=0;n<(scenario.mode==='timeout'?650:100);n++){
     try {
@@ -164,9 +197,11 @@ try{
   assert.equal(submitted[0].answers['project.use'],'storage');
   assert.equal(submitted[0].answers['contact.name'],'Syntetisk Testperson');
   assert.equal(submitted[0].answers['contact.email'],'test@example.invalid');
+  if (scenario.full) assert.deepEqual(submitted[0],steppedPayload,'Both views send the same contract');
+  else steppedPayload ??= submitted[0];
   const screenshot=await call('Page.captureScreenshot',{format:'png',fromSurface:true});
-  writeFileSync(output+'/'+scenario.width+'-'+scenario.code+'-'+(scenario.copy??scenario.mode??'error')+'.png',Buffer.from(screenshot.data,'base64'));
-  results.push({width:scenario.width,httpStatus:scenario.code,customerCopy:scenario.copy,mode:scenario.mode,requests:submitted.length,status:'passed'});
+  writeFileSync(output+'/'+scenario.width+'-'+scenario.code+'-'+(scenario.copy??scenario.mode??'error')+(scenario.full?'-full':'')+'.png',Buffer.from(screenshot.data,'base64'));
+  results.push({width:scenario.width,view:scenario.full?'full':'steps',httpStatus:scenario.code,customerCopy:scenario.copy,mode:scenario.mode,requests:submitted.length,status:'passed'});
   }
   // Receipts are consumed once: reload/direct visits cannot claim a successful submission.
   for(const width of [390,1440]){

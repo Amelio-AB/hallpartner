@@ -79,29 +79,14 @@ const publicLaunch = import.meta.env.PUBLIC_HP_PUBLIC_LAUNCH === 'true';
     const instance = mountQuoteFlow(host,
       reviewFiles ? hallpartnerQuoteAttachmentsReviewConfig : hallpartnerQuoteConfig,
       adapter,
-      reviewFiles ? { timeoutMs: 15000, uploads: reviewOnlyUploads } : { timeoutMs: 60000 });
-    const protect = () => {
-      if (host.dataset.enabled === 'true') return;
-      for (const button of host.querySelectorAll<HTMLButtonElement>('button[type="submit"]')) {
-        if (button.textContent?.includes('Skicka förfrågan')) {
-          button.disabled = true;
-          button.title = 'Arbetsversion. Inskickning är inte aktiverad.';
-        }
-      }
-    };
-    // A capture-phase guard also blocks submit events invoked before the
-    // MutationObserver runs. This avoids relying on disabled-button timing.
-    host.addEventListener('submit', event => {
-      if (host.dataset.enabled === 'true') return;
-      const finalButton = host.querySelector<HTMLButtonElement>('button[type="submit"]');
-      if (!finalButton?.textContent?.includes('Skicka förfrågan')) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      protect();
-    }, { capture: true });
-    const observer = new MutationObserver(protect);
-    observer.observe(host, { childList: true, subtree: true });
-    protect();
-    window.addEventListener('pagehide', () => { observer.disconnect(); instance.destroy(); }, { once: true });
+      {
+        defaultView: 'steps',
+        allowViewSwitch: true,
+        timeoutMs: reviewFiles ? 15000 : 60000,
+        uploads: reviewFiles ? reviewOnlyUploads : undefined
+      });
+    // AMP keeps the final button locked across view changes and review edits.
+    instance.setSubmitEnabled(host.dataset.enabled === 'true');
+    window.addEventListener('pagehide', () => instance.destroy(), { once: true });
   }
 </script>

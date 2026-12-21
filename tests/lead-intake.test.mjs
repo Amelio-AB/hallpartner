@@ -44,7 +44,7 @@ test('V2 submit requires three explicit release gates; contact keeps its previou
  assert.match(quote,/createQuoteConfirmationAdapter/);
  assert.match(quote,/host\.dataset\.enabled === 'true'/);
  assert.match(quote,/const blocked: Adapter = async/);
- assert.ok(quote.includes('button.disabled = true'));
+ assert.ok(quote.includes("instance.setSubmitEnabled(host.dataset.enabled === 'true')"));
  assert.match(contact,/PUBLIC_HP_LEADS_ENABLED === 'true'/);
  assert.ok(contact.includes('data-enabled={String('));
  assert.ok(contact.includes('type="submit" disabled'));
